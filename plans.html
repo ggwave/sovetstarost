@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f2e9">
+  <meta name="description" content="Опубликованные планы работы секторов Совета обучающихся.">
+  <title>Планы работы — Совет обучающихся</title>
+  <link rel="icon" type="image/png" href="assets/emblem.png">
+  <link rel="stylesheet" href="css/styles.css?v=20261201-multipage">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+</head>
+<body data-page="plans">
+  <div class="site-shell" id="publicShell">
+<header class="site-header">
+  <a class="brand-lockup" href="index.html" aria-label="Совет обучающихся — на главную">
+    <img src="assets/emblem.png" alt="Эмблема Совета обучающихся" class="brand-emblem">
+    <span class="brand-wordmark"><strong>СОВЕТ</strong><small>ОБУЧАЮЩИХСЯ</small></span>
+  </a>
+  <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false"><span></span><span></span></button>
+  <nav class="public-nav" id="publicNav" aria-label="Основная навигация">
+    <a data-nav="about" href="about.html">О Совете</a>
+    <a data-nav="structure" href="structure.html">Структура</a>
+    <a data-nav="sectors" href="sectors.html">Сектора</a>
+    <a data-nav="team" href="team.html">Команда</a>
+    <a data-nav="news" href="news.html">Новости</a>
+    <a data-nav="events" href="events.html">События</a>
+    <a data-nav="initiatives" href="initiatives.html">Инициативы</a>
+  </nav>
+  <button class="button button-outline header-login" id="publicAuthButton" data-open-login>Личный кабинет <span aria-hidden="true">↗</span></button>
+</header>
+    <main>
+<section class="page-hero"><div class="section-wrap page-hero-layout"><div class="page-hero-copy"><p class="eyebrow"><span class="eyebrow-line"></span>04 / ПЛАНИРОВАНИЕ</p><h1>Планы, которые<br><em>становятся делами.</em></h1><p class="page-hero-lead">Здесь собраны открытые цели и планы работы направлений. По мере утверждения секторы будут публиковать свои приоритеты и результаты.</p><div class="page-hero-links"><a class="text-link" href="initiatives.html">Стать частью изменений <span>→</span></a><span class="page-hero-index">ПЕТЕРГОФСКАЯ ГИМНАЗИЯ · 2026</span></div></div><div class="page-hero-ornament" aria-hidden="true"><span>✳</span><i></i><small>ВМЕСТЕ<br>К БОЛЬШЕМУ</small></div></div></section>
+<section class="section-wrap section-block">
+  <div class="section-heading"><div><p class="eyebrow">ОТКРЫТОЕ ПЛАНИРОВАНИЕ</p><h2>Планы <em>секторов</em></h2></div><p>Публикуются только те планы, которые Совет открыл для просмотра всем учащимся.</p></div>
+  <div class="public-plan-grid" id="publicSectorPlans"><div class="empty-feature"><div class="empty-feature-icon">▦</div><div><h3>Планы секторов готовятся</h3><p>Здесь появятся планы, открытые для публикации.</p></div></div></div>
+  <div class="plan-note"><span>01</span><div><b>План — это ориентир, а не формальность.</b><p>У каждого направления есть задачи, сроки и ответственные участники. Выполнение обсуждается на рабочих встречах.</p></div></div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="section-wrap footer-main">
+    <div class="footer-brand-column">
+      <a class="brand-lockup footer-brand" href="index.html"><img src="assets/emblem.png" alt="" class="brand-emblem"><span class="brand-wordmark"><strong>СОВЕТ</strong><small>ОБУЧАЮЩИХСЯ</small></span></a>
+      <p>Пространство инициатив, ответственности и совместных решений.</p>
+    </div>
+    <div class="footer-links"><b>СОВЕТ</b><a href="about.html">О Совете</a><a href="structure.html">Структура</a><a href="sectors.html">Направления</a><a href="team.html">Команда</a></div>
+    <div class="footer-links"><b>ДЕЯТЕЛЬНОСТЬ</b><a href="plans.html">Планы работы</a><a href="projects.html">Проекты</a><a href="news.html">Новости</a><a href="events.html">События</a></div>
+    <div class="footer-links"><b>УЧАСТИЕ</b><a href="initiatives.html">Предложить идею</a><a href="documents.html">Документы</a><a href="initiatives.html#track">Отследить обращение</a></div>
+  </div>
+  <div class="section-wrap footer-bottom"><span>СОВЕТ ОБУЧАЮЩИХСЯ</span><span>Вместе к большему · 2026</span><a href="index.html">НА ГЛАВНУЮ ↑</a></div>
+</footer>
+  </div>
+<section class="login-overlay" id="loginOverlay" aria-hidden="true">
+    <div class="login-dialog"><button class="modal-close" id="closeLogin" aria-label="Закрыть">×</button><img class="login-emblem" src="assets/emblem.png" alt=""><p class="eyebrow centered">ЛИЧНОЕ ПРОСТРАНСТВО</p><h2>С возвращением.</h2><p class="login-subtitle">Войдите в рабочую систему Совета обучающихся.</p>
+      <form id="loginForm" class="login-form"><label>Электронная почта<input type="email" id="loginEmail" autocomplete="username" inputmode="email" placeholder="name@example.com" maxlength="254" required></label><label>Пароль<input type="password" id="loginPassword" autocomplete="current-password" placeholder="Пароль, выданный председателем" required></label><p class="form-error" id="loginError" role="alert"></p><button class="button button-primary login-submit" type="submit">Войти в систему <span>→</span></button></form>
+      <p class="login-footnote">Доступ выдаёт председатель Совета. Самостоятельной регистрации участников нет.</p>
+    </div>
+  </section>
+<section class="login-overlay" id="initiativeOverlay" aria-hidden="true">
+    <div class="login-dialog initiative-dialog"><button class="modal-close" id="closeInitiative" aria-label="Закрыть">×</button><img class="login-emblem" src="assets/emblem.png" alt=""><p class="eyebrow centered">ОТКРЫТАЯ ФОРМА ДЛЯ УЧАЩИХСЯ</p><h2>Предложить инициативу.</h2><p class="login-subtitle">Входить на сайт и иметь аккаунт Совета не нужно. Инициативу может предложить любой учащийся.</p>
+      <form id="initiativeForm" class="login-form">
+        <label>Название инициативы<input type="text" name="title" maxlength="100" placeholder="Кратко сформулируй идею" required></label>
+        <label>Описание<textarea name="description" maxlength="3000" rows="4" placeholder="Что предлагаешь, зачем это нужно и как можно реализовать?" required></textarea></label>
+        <label>Направление<select name="sectorId" required><option value="">Выбери направление</option><option value="administrative">Административный</option><option value="information">Информационный</option><option value="culture">Культурно-массовый</option><option value="social">Социальный</option><option value="study">Учебно-проектный</option><option value="sport">Спортивный</option></select></label>
+        <div class="initiative-optional-grid"><label>Имя (необязательно)<input type="text" name="authorName" maxlength="80" placeholder="Как к тебе обращаться"></label><label>Класс (необязательно)<input type="text" name="className" maxlength="20" placeholder="Например, 8А"></label></div>
+        <label>Контакт для обратной связи (необязательно)<input type="text" name="contact" maxlength="120" placeholder="Например, телефон или электронная почта"></label>
+        <p class="form-error" id="initiativeError" role="alert"></p><button class="button button-primary login-submit" type="submit" id="initiativeSubmit">Отправить инициативу <span>→</span></button>
+      </form>
+      <p class="login-footnote">Контактные данные не публикуются на сайте. Они нужны только для ответа по инициативе.</p>
+    </div>
+  </section>
+<section class="workspace" id="workspace" hidden>
+    <aside class="workspace-sidebar">
+      <a class="workspace-brand" href="#workspace-home"><img src="assets/emblem.png" alt=""><span><b>СОВЕТ</b><small>ОБУЧАЮЩИХСЯ</small></span></a>
+      <div class="workspace-user"><div class="user-avatar" id="userAvatar">С</div><div><b id="userName">Участник Совета</b><small id="userRole">Личный кабинет</small></div></div>
+      <p class="sidebar-label">CRM / РАБОЧЕЕ ПРОСТРАНСТВО</p>
+      <nav class="workspace-nav" id="workspaceNav">
+        <button type="button" data-show-public-home><span>↗</span>Главная сайта</button>
+        <button class="active" data-workpage="overview"><span>⌂</span>Обзор CRM</button>
+        <button data-workpage="leadership" data-administrative-only><span>⌘</span>Панель руководителя</button>
+        <button data-workpage="calendar"><span>▦</span>Календарь Совета</button>
+        <button data-workpage="structure"><span>♙</span>Структура Совета</button>
+        <button data-workpage="initiatives" data-management-only><span>✳</span>Инициативы</button>
+        <button data-workpage="sector"><span>◈</span>Мой сектор</button>
+        <button data-workpage="people" data-chair-only><span>♙</span>Участники</button>
+        <button data-workpage="sectors" data-administrative-only><span>▦</span>Управление секторами</button>
+        <button data-workpage="live" data-administrative-only><span>◉</span>Live-табло</button>
+        <button data-workpage="meetings"><span>◷</span>Собрания</button>
+        <button data-workpage="voting"><span>◉</span>Голосования</button>
+        <button data-workpage="projects"><span>◇</span>Проекты</button>
+        <button data-workpage="tasks"><span>✓</span>Центр поручений и решения</button>
+        <button data-workpage="announcements"><span>▤</span>Объявления</button>
+        <button data-workpage="documents"><span>▧</span>Документы</button>
+        <button data-workpage="reports" data-management-only><span>▤</span>Отчёты секторов</button>
+        <button data-workpage="analytics" data-administrative-only><span>▥</span>Аналитика</button>
+        <button data-workpage="archive"><span>▧</span>Архив</button>
+      </nav>
+      <p class="sidebar-label sidebar-label-bottom">АККАУНТ</p>
+      <nav class="workspace-nav"><button data-workpage="account"><span>○</span>Мой профиль</button><button data-workpage="settings"><span>⚙</span>Настройки аккаунта</button></nav>
+      <button class="logout-button" id="logoutButton">Выйти из аккаунта <span>↗</span></button>
+    </aside>
+    <main class="workspace-main">
+      <header class="workspace-topbar"><button id="workspaceMenuToggle" class="workspace-menu-toggle" aria-label="Открыть меню">☰</button><div><p class="eyebrow">СОВЕТ ОБУЧАЮЩИХСЯ / РАБОЧАЯ СИСТЕМА</p><h1 id="workspaceTitle">Мой обзор</h1></div><div class="topbar-actions"><button type="button" class="notification-button" id="notificationButton" aria-label="Уведомления" aria-expanded="false">♢<span id="notificationCount" hidden>0</span></button><span class="workspace-status" id="firebaseStatus">Firebase · подключение</span></div><div class="notification-panel" id="notificationPanel" hidden></div></header>
+      <div class="workspace-content" id="workspaceContent"></div>
+    </main>
+  </section>
+
+  <div class="page-loader" id="pageLoader" role="status" aria-live="polite"><div class="page-loader-mark"><img src="assets/emblem.png" alt=""></div><div class="page-loader-spinner"></div><p>СОВЕТ ОБУЧАЮЩИХСЯ</p><small>Подготавливаем рабочее пространство</small></div>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app.js?v=20261201-multipage"></script>
+  <script src="js/site-motion.js?v=20261201-1"></script>
+</body>
+</html>
