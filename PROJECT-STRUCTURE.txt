@@ -1,7 +1,17 @@
 СТРУКТУРА ПРОЕКТА
 
 /
-  index.html                   Публичная главная, вход и рабочее пространство CRM
+  index.html                   Главная страница, вход и рабочее пространство CRM
+  about.html                   О Совете
+  structure.html               Структура Совета
+  sectors.html                 Шесть направлений работы
+  plans.html                   Открытые планы секторов
+  team.html                    Публичный состав команды
+  news.html                    Новости Совета
+  events.html                  События и встречи
+  projects.html                Проекты
+  documents.html               Открытые документы
+  initiatives.html             Инициативы и проверка статуса обращения
   firestore.rules              Основные правила Cloud Firestore
   firestore.rules.example      Копия правил для справки
   README-RU.md                  Общее описание проекта и модулей
@@ -15,7 +25,9 @@
     full-logo-reference.png     Вариант полного логотипа
 
   /css
-    styles.css                  Публичный сайт и адаптивная CRM
+    styles.css                  Публичные страницы, анимации и адаптивная CRM
+  /js
+    site-motion.js              Переходы между страницами, прокрутка и анимации
 
   /js
     firebase-config.js          Конфигурация Firebase project sovet-701c5
