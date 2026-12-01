@@ -87,7 +87,7 @@
     return `IN-${ymd}-${randomCode(8)}`;
   }
   function trackingLink(id) {
-    const url = new URL(window.location.href);
+    const url = new URL('initiatives.html', window.location.href);
     url.search = '';
     url.hash = 'track';
     url.searchParams.set('tracking', id);
@@ -99,7 +99,7 @@
     const grid = $('#publicSectorGrid');
     const cards = $('#sectorCards');
     if (grid) grid.innerHTML = sectors.slice(1).map(sector => `
-      <a class="org-card" href="#sector-${sector.id}"><span class="org-card-number">${sector.number}</span><div><h4>${sector.title}</h4><p>${escapeHtml(sector.description)}</p></div><span class="org-card-arrow">↗</span></a>
+      <a class="org-card" href="sectors.html#sector-${sector.id}"><span class="org-card-number">${sector.number}</span><div><h4>${sector.title}</h4><p>${escapeHtml(sector.description)}</p></div><span class="org-card-arrow">↗</span></a>
     `).join('');
     if (cards) cards.innerHTML = sectors.map(sector => `
       <article class="sector-card" id="sector-${sector.id}"><div class="sector-card-top"><span class="sector-symbol">${sector.icon}</span><span class="sector-card-number">${sector.number} / 06</span></div><h3>${sector.title}</h3><p class="sector-short">${sector.short}</p><p>${escapeHtml(sector.description)}</p><ul>${sector.duties.slice(0, 3).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></article>
@@ -854,7 +854,7 @@
     catch(err){console.error(err);error.textContent='Не удалось получить статус. Проверь правила Firestore и повтори попытку.';}
   }
   function trackingStatusDescription(status){return({new:'Обращение получено и ожидает рассмотрения.',reviewing:'Совет изучает предложение и определяет дальнейшие действия.',accepted:'Инициатива принята. Команда может приступить к подготовке.',in_progress:'По инициативе ведётся работа.',done:'Работа по инициативе завершена.',rejected:'Совет принял решение не реализовывать эту инициативу.'})[status]||'Статус обращения обновляется.';}
-  async function openTrackingFromUrl(){const id=new URLSearchParams(window.location.search).get('tracking');if(!id)return;$('#trackingIdInput').value=id;await submitTracking({preventDefault(){}});$('#track')?.scrollIntoView({behavior:'smooth'});}
+  async function openTrackingFromUrl(){const id=new URLSearchParams(window.location.search).get('tracking'),input=$('#trackingIdInput');if(!id||!input||!$('#trackingForm'))return;input.value=id;await submitTracking({preventDefault(){}});$('#track')?.scrollIntoView({behavior:'smooth'});}
 
   async function saveParticipantProfile(event){
     event.preventDefault();if(!isChair())return;const form=$('#participantForm'),message=$('#participantMessage'),data=Object.fromEntries(new FormData(form).entries());const email=normalizeEmail(data.email),uid=String(data.uid||'').trim();
