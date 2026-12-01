@@ -167,7 +167,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 
 /* CRM layout and responsive navigation fixes */
-#workspace.workspace{display:grid!important;grid-template-columns:255px minmax(0,1fr);align-items:stretch;min-height:100vh;position:relative}
+#workspace.workspace:not([hidden]){display:grid!important;grid-template-columns:255px minmax(0,1fr);align-items:stretch;min-height:100vh;position:relative}
 #workspace .workspace-sidebar{position:sticky;top:0;align-self:start;width:255px;height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 #workspace .workspace-main{min-width:0;width:100%;max-width:100%;overflow-x:clip}
 #workspace .workspace-content{width:100%;max-width:1100px;min-width:0}
@@ -180,14 +180,14 @@ html,body{max-width:100%;overflow-x:hidden}
 #workspace .live-poll-list .poll-result-row>div:first-child{display:flex;justify-content:space-between;gap:10px;min-width:0}
 #workspace .live-poll-list .poll-result-row>div:first-child span{overflow-wrap:anywhere}
 @media(max-width:1050px) and (min-width:781px){
-  #workspace.workspace{grid-template-columns:225px minmax(0,1fr)}
+  #workspace.workspace:not([hidden]){grid-template-columns:225px minmax(0,1fr)}
   #workspace .workspace-sidebar{width:225px;padding-inline:13px}
   #workspace .workspace-content{padding:25px 20px 55px}
   #workspace .workspace-topbar{padding-inline:20px}
   #workspace .live-board-grid{grid-template-columns:1fr}
 }
 @media(max-width:780px){
-  #workspace.workspace{display:block!important;min-height:100dvh}
+  #workspace.workspace:not([hidden]){display:block!important;min-height:100dvh}
   #workspace .workspace-sidebar{position:fixed;z-index:1002;left:0;top:0;bottom:0;width:min(84vw,320px);height:100dvh;min-height:0;transform:translateX(-105%);transition:transform .25s ease;box-shadow:15px 0 40px rgba(0,0,0,.2);padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
   #workspace.menu-open .workspace-sidebar{transform:translateX(0)}
   #workspace.menu-open::before{content:"";position:fixed;z-index:1001;inset:0;background:rgba(25,17,12,.48)}
@@ -245,7 +245,7 @@ html,body{max-width:100%;overflow-x:hidden}
 
 /* CRM desktop navigation stays fixed while only the content scrolls */
 @media(min-width:781px){
-  #workspace.workspace{display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start}
+  #workspace.workspace:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start}
   #workspace .workspace-sidebar{position:fixed;left:0;top:0;bottom:0;width:255px;height:100vh;height:100dvh;min-height:0;overflow-x:hidden;overflow-y:auto;z-index:100;overscroll-behavior:contain}
   #workspace .workspace-main{margin-left:255px;width:calc(100% - 255px);min-height:100vh;min-width:0}
 }
