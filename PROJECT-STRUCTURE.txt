@@ -26,10 +26,9 @@
 
   /css
     styles.css                  Публичные страницы, анимации и адаптивная CRM
-  /js
-    site-motion.js              Переходы между страницами, прокрутка и анимации
 
   /js
+    site-motion.js              Переходы между страницами, прокрутка и анимации
     firebase-config.js          Конфигурация Firebase project sovet-701c5
     app.js                      Авторизация, интерфейс, Firestore CRUD и realtime listeners
     firestore.rules.example     Копия правил Firestore
