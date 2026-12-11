@@ -152,9 +152,20 @@
     }
   }
 
+  function isWorkspaceRoute() {
+    return new URLSearchParams(window.location.search).get('workspace') === '1';
+  }
+
+  function setWorkspaceRoute(enabled) {
+    const url = new URL(window.location.href);
+    if (enabled) url.searchParams.set('workspace', '1');
+    else url.searchParams.delete('workspace');
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+
   async function handleAuthState(user) {
     if (!user) {
-      stopCRMListeners(); state.profile = null; state.viewedAsPublic = false; showPublicSite(); return;
+      stopCRMListeners(); state.profile = null; showPublicSite(); return;
     }
     try {
       const snap = await state.db.collection('users').doc(user.uid).get();
@@ -175,8 +186,13 @@
       }
       state.profile = { uid: user.uid, ...profileData, email: profileData.email || user.email || '' };
       state.profile.sectorId = forcedSectorId(state.profile.role) || state.profile.sectorId || '';
-      state.viewedAsPublic = false;
-      enterWorkspace(); startCRMListeners(); hideLogin();
+      if (isWorkspaceRoute()) {
+        showWorkspace();
+      } else {
+        stopCRMListeners();
+        showPublicSite();
+      }
+      hideLogin();
     } catch (error) {
       console.error(error); await state.auth.signOut(); showPublicSite(); showLogin();
       $('#loginError').textContent = 'Не удалось загрузить профиль. Проверьте правила доступа Firestore.';
@@ -184,6 +200,7 @@
   }
 
   function showPublicSite() {
+    setWorkspaceRoute(false);
     $('#publicShell').hidden = false; $('#workspace').hidden = true;
     document.body.classList.remove('workspace-active');
     state.viewedAsPublic = true;
@@ -200,9 +217,9 @@
   }
   function showWorkspace() {
     if (!state.profile || !state.auth?.currentUser) { showLogin(); return; }
-    $('#publicShell').hidden = true; $('#workspace').hidden = false;
-    document.body.classList.add('workspace-active'); state.viewedAsPublic = false;
-    renderWorkspacePage(state.activePage || 'overview');
+    setWorkspaceRoute(true);
+    enterWorkspace();
+    startCRMListeners();
   }
   function enterWorkspace() {
     $('#publicShell').hidden = true; $('#workspace').hidden = false;
@@ -825,7 +842,7 @@
     event.preventDefault();const email=normalizeEmail($('#loginEmail').value),password=$('#loginPassword').value,error=$('#loginError'),button=$('.login-submit',$('#loginForm'));
     error.textContent='';if(!validEmail(email)){error.textContent='Введите действительный адрес электронной почты.';return;}if(!password){error.textContent='Введите пароль.';return;}if(!state.auth){error.textContent='Firebase Authentication пока не подключён.';return;}
     button.disabled=true;button.textContent='Выполняется вход…';
-    try{await state.auth.signInWithEmailAndPassword(email,password);}catch(err){console.error(err);const messages={'auth/invalid-credential':'Неверная электронная почта или пароль.','auth/wrong-password':'Неверная электронная почта или пароль.','auth/user-not-found':'Аккаунт не найден. Обратитесь к председателю Совета.','auth/invalid-email':'Проверьте формат электронной почты.','auth/user-disabled':'Этот аккаунт отключён. Обратитесь к председателю.','auth/too-many-requests':'Слишком много попыток. Попробуйте позже.','auth/operation-not-allowed':'В Firebase Console включите Authentication → Email/Password.','auth/network-request-failed':'Нет соединения. Проверьте интернет.'};error.textContent=messages[err.code]||'Не удалось войти. Проверьте почту, пароль и настройки Firebase.';}finally{button.disabled=false;button.innerHTML='Войти в систему <span>→</span>';}
+    try{setWorkspaceRoute(true);await state.auth.signInWithEmailAndPassword(email,password);}catch(err){setWorkspaceRoute(false);console.error(err);const messages={'auth/invalid-credential':'Неверная электронная почта или пароль.','auth/wrong-password':'Неверная электронная почта или пароль.','auth/user-not-found':'Аккаунт не найден. Обратитесь к председателю Совета.','auth/invalid-email':'Проверьте формат электронной почты.','auth/user-disabled':'Этот аккаунт отключён. Обратитесь к председателю.','auth/too-many-requests':'Слишком много попыток. Попробуйте позже.','auth/operation-not-allowed':'В Firebase Console включите Authentication → Email/Password.','auth/network-request-failed':'Нет соединения. Проверьте интернет.'};error.textContent=messages[err.code]||'Не удалось войти. Проверьте почту, пароль и настройки Firebase.';}finally{button.disabled=false;button.innerHTML='Войти в систему <span>→</span>';}
   }
 
   async function submitPublicInitiative(event){
