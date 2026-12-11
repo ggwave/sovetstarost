@@ -19,7 +19,7 @@
     announcements: [], documents: [], projects: [], reports: [], sectorPlan: null, sectorPlans: {}, feed: [], liveControl: null,
     publicAnnouncements: [], publicMeetings: [], publicDocuments: [], publicProjects: [], publicSectorPlans: [], publicTeam: [],
     feedInitialized: false, publicListeners: [], trackingUrl: '',
-    viewedAsPublic: false
+    viewedAsPublic: false, pendingWorkspaceLogin: false
   };
   let liveSlideTimer = null;
   let liveSlideTimerKey = '';
@@ -165,11 +165,15 @@
 
   async function handleAuthState(user) {
     if (!user) {
-      stopCRMListeners(); state.profile = null; showPublicSite(); return;
+      stopCRMListeners(); state.profile = null;
+      if (!state.pendingWorkspaceLogin) showPublicSite();
+      return;
     }
+    state.pendingWorkspaceLogin = false;
     try {
       const snap = await state.db.collection('users').doc(user.uid).get();
       if (!snap.exists || snap.data().active === false) {
+        state.pendingWorkspaceLogin = false;
         await state.auth.signOut(); showPublicSite(); showLogin();
         $('#loginError').textContent = !snap.exists
           ? 'Профиль участника ещё не создан. Обратитесь к председателю для оформления доступа.'
@@ -842,7 +846,8 @@
     event.preventDefault();const email=normalizeEmail($('#loginEmail').value),password=$('#loginPassword').value,error=$('#loginError'),button=$('.login-submit',$('#loginForm'));
     error.textContent='';if(!validEmail(email)){error.textContent='Введите действительный адрес электронной почты.';return;}if(!password){error.textContent='Введите пароль.';return;}if(!state.auth){error.textContent='Firebase Authentication пока не подключён.';return;}
     button.disabled=true;button.textContent='Выполняется вход…';
-    try{setWorkspaceRoute(true);await state.auth.signInWithEmailAndPassword(email,password);}catch(err){setWorkspaceRoute(false);console.error(err);const messages={'auth/invalid-credential':'Неверная электронная почта или пароль.','auth/wrong-password':'Неверная электронная почта или пароль.','auth/user-not-found':'Аккаунт не найден. Обратитесь к председателю Совета.','auth/invalid-email':'Проверьте формат электронной почты.','auth/user-disabled':'Этот аккаунт отключён. Обратитесь к председателю.','auth/too-many-requests':'Слишком много попыток. Попробуйте позже.','auth/operation-not-allowed':'В Firebase Console включите Authentication → Email/Password.','auth/network-request-failed':'Нет соединения. Проверьте интернет.'};error.textContent=messages[err.code]||'Не удалось войти. Проверьте почту, пароль и настройки Firebase.';}finally{button.disabled=false;button.innerHTML='Войти в систему <span>→</span>';}
+    state.pendingWorkspaceLogin=true;
+    try{setWorkspaceRoute(true);await state.auth.signInWithEmailAndPassword(email,password);}catch(err){state.pendingWorkspaceLogin=false;setWorkspaceRoute(false);console.error(err);const messages={'auth/invalid-credential':'Неверная электронная почта или пароль.','auth/wrong-password':'Неверная электронная почта или пароль.','auth/user-not-found':'Аккаунт не найден. Обратитесь к председателю Совета.','auth/invalid-email':'Проверьте формат электронной почты.','auth/user-disabled':'Этот аккаунт отключён. Обратитесь к председателю.','auth/too-many-requests':'Слишком много попыток. Попробуйте позже.','auth/operation-not-allowed':'В Firebase Console включите Authentication → Email/Password.','auth/network-request-failed':'Нет соединения. Проверьте интернет.'};error.textContent=messages[err.code]||'Не удалось войти. Проверьте почту, пароль и настройки Firebase.';}finally{button.disabled=false;button.innerHTML='Войти в систему <span>→</span>';}
   }
 
   async function submitPublicInitiative(event){
