@@ -1,9 +1,15 @@
 /* Firebase Cloud Messaging service worker for GitHub Pages. */
 importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js');
-importScripts('./js/firebase-config.js');
-
-firebase.initializeApp(self.SOVET_FIREBASE_CONFIG);
+const firebaseConfig = {
+  apiKey: "AIzaSyAKRxizCyVr634sdmB7mxRZudJpxD_EBsw",
+  authDomain: "sovet-701c5.firebaseapp.com",
+  projectId: "sovet-701c5",
+  storageBucket: "sovet-701c5.firebasestorage.app",
+  messagingSenderId: "770061016694",
+  appId: "1:770061016694:web:280d5caa6db66bea2d0957"
+};
+firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(payload => {
