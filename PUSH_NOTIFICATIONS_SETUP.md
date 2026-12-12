@@ -22,7 +22,7 @@
 3. Назначь ему роли на проект:
    - **Firebase Cloud Messaging API Admin** (`roles/firebasecloudmessaging.admin`) — отправка FCM-сообщений.
    - **Cloud Datastore Viewer** (`roles/datastore.viewer`) — только чтение профилей и FCM-токенов из Firestore.
-4. Создай JSON-ключ этого service account и сохрани файл в надёжном месте. **Не отправляй JSON-ключ в чат и не загружай его в GitHub.**
+4. На странице этого service account открой **Keys → Add key → Create new key → JSON**. Сохрани загруженный файл в надёжном месте. **Не отправляй JSON-ключ в чат и не загружай его в GitHub.**
 5. Убедись, что включён Firebase Cloud Messaging API (HTTP v1) и доступен Firestore API.
 
 ## 2. Развернуть Cloudflare Worker
