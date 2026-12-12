@@ -1,25 +1,76 @@
 # Web Push для CRM Совета обучающихся
 
-## Что уже добавлено
-- CRM-раздел «Push-уведомления».
-- Регистрация устройства через Firebase Cloud Messaging (FCM).
-- Service Worker для фоновой доставки и нажатия по уведомлению.
-- Сохранение FCM-токенов в `users/{uid}/pushTokens/{tokenId}`; участник может управлять только своими токенами.
-- Локальная проверка отображения уведомления на устройстве.
+## Что реализовано
 
-## Обязательная настройка Firebase
-1. Откройте Firebase Console → проект `sovet-701c5` → Project settings → Cloud Messaging.
-2. В разделе Web Push certificates создайте или найдите пару ключей и скопируйте **публичный VAPID key**.
-3. Вставьте его в `js/firebase-config.js` вместо пустой строки в `window.SOVET_FIREBASE_VAPID_KEY`.
-4. Опубликуйте новые Firestore Rules из `firestore.rules` через Firebase Console. Без этого клиент не сможет сохранить свой токен.
-5. Дождитесь публикации GitHub Pages, войдите в CRM и откройте «Push-уведомления».
+- Регистрация устройств через Firebase Cloud Messaging (FCM).
+- Токены хранятся в `users/{uid}/pushTokens/{tokenId}`.
+- Service Worker показывает фоновые уведомления и открывает CRM при нажатии.
+- Cloudflare Worker отправляет настоящие удалённые Push через FCM HTTP v1 без Firebase Cloud Functions и без тарифа Blaze.
+- CRM автоматически вызывает отправитель при создании:
+  - опубликованного собрания — всем активным участникам Совета с подключёнными устройствами;
+  - опубликованного голосования — всем активным участникам Совета с подключёнными устройствами;
+  - опубликованного объявления — всем участникам для сектора «Информационный» или соответствующему сектору;
+  - поручения с назначенным исполнителем — только назначенному исполнителю.
+- В разделе CRM «Уведомления» кнопка теста переключается на удалённую проверку FCM после настройки Worker. До этого она показывает только локальное уведомление.
 
-## Подключение устройств
-- Android: открыть сайт в Chrome, войти в CRM, нажать «Включить уведомления» и разрешить их.
-- iPhone: iOS 16.4+, открыть сайт в Safari → «Поделиться» → «На экран Домой». Запустить сайт с иконки, войти в CRM и включить уведомления.
-- Компьютер: открыть сайт в поддерживаемом браузере и разрешить уведомления.
+## 1. Firebase
 
-## Важное ограничение текущего этапа
-Регистрация токенов и service worker подготовлены, но автоматическая отправка удалённых push-сообщений **ещё не включена**. Для неё нужен доверенный серверный отправитель FCM HTTP v1. Нельзя отправлять сообщения напрямую из браузера: для этого пришлось бы раскрыть секретные учётные данные. Firebase Cloud Functions обычно требуют тариф Blaze; чтобы сохранить ограничение проекта без Functions/Blaze, нужно отдельно развернуть внешний серверный отправитель (например, Cloudflare Worker или Apps Script) и безопасно хранить там сервисные credentials.
+Публичный VAPID-ключ уже записан в `js/firebase-config.js`.
 
-Кнопка «Проверить уведомление на этом устройстве» показывает локальное уведомление и не проверяет удалённую доставку.
+1. Открой Firebase Console → проект `sovet-701c5` → Project settings → Service accounts.
+2. Создай отдельный service account для отправки уведомлений в Google Cloud IAM, например `sovet-push-sender`.
+3. Назначь ему роли на проект:
+   - **Firebase Cloud Messaging API Admin** (`roles/firebasecloudmessaging.admin`) — отправка FCM-сообщений.
+   - **Cloud Datastore Viewer** (`roles/datastore.viewer`) — только чтение профилей и FCM-токенов из Firestore.
+4. Создай JSON-ключ этого service account и сохрани файл в надёжном месте. **Не отправляй JSON-ключ в чат и не загружай его в GitHub.**
+5. Убедись, что включён Firebase Cloud Messaging API (HTTP v1) и доступен Firestore API.
+
+## 2. Развернуть Cloudflare Worker
+
+Подробная инструкция и исходный код: [cloudflare-worker/README.md](cloudflare-worker/README.md).
+
+1. Открой https://dash.cloudflare.com/ → Workers & Pages → Create → Create Worker.
+2. Назови Worker `sovetstarost-push`.
+3. В редактор Worker вставь весь код из [cloudflare-worker/src/index.js](cloudflare-worker/src/index.js) и нажми Deploy.
+4. В Settings → Variables and Secrets добавь обычные переменные:
+   - `FIREBASE_PROJECT_ID` = `sovet-701c5`
+   - `FIREBASE_API_KEY` = публичный API key из `js/firebase-config.js`
+   - `SITE_ORIGIN` = `https://ggwave.github.io`
+   - `SITE_BASE_URL` = `https://ggwave.github.io/sovetstarost`
+5. Добавь переменную типа **Secret**:
+   - имя `FIREBASE_SERVICE_ACCOUNT_JSON`;
+   - значение — всё содержимое JSON-ключа service account целиком.
+6. Сохрани изменения и снова выполни Deploy. Cloudflare выдаст URL вида `https://sovetstarost-push.<твой-субдомен>.workers.dev`.
+
+## 3. Подключить URL Worker к сайту
+
+В файле `js/firebase-config.js` найди строку:
+
+```js
+window.SOVET_PUSH_WORKER_URL = "";
+```
+
+Впиши туда URL своего Worker без завершающего слэша:
+
+```js
+window.SOVET_PUSH_WORKER_URL = "https://sovetstarost-push.<твой-субдомен>.workers.dev";
+```
+
+Сохрани файл в GitHub и дождись публикации GitHub Pages.
+
+## 4. Проверка
+
+1. Открой `<URL-Worker>/health`. Ответ должен содержать `"ok": true`.
+2. Войди в CRM на Xiaomi 14T, открой «Уведомления» и нажми «Проверить удалённую доставку».
+3. Тест должен прийти через FCM и в CRM показать количество отправленных устройств.
+4. Создай опубликованное собрание или голосование. Push должен прийти на все активные зарегистрированные устройства Совета.
+5. Создай поручение с выбранным исполнителем. Push должен прийти только исполнителю.
+
+## Безопасность
+
+- JSON-ключ service account хранится только в Cloudflare Secret и никогда не попадает в браузер или GitHub.
+- Worker проверяет Firebase ID token, активный профиль, роль отправителя, автора записи и признак публикации.
+- Браузер передаёт только тип события и ID записи. Произвольный текст и список получателей клиент передать не может.
+- Worker сам выбирает аудиторию и читает токены Firestore.
+- Service account имеет отдельные роли для отправки FCM и read-only доступа к Firestore.
+- Firestore Rules менять для этого Worker не требуется: сервер использует отдельную IAM-авторизацию.
