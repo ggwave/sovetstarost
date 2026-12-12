@@ -322,18 +322,30 @@ async function handleRequest(request, env) {
 
     let sent = 0;
     let failed = 0;
+    const failureDetails = [];
     for (let offset = 0; offset < devices.length; offset += 10) {
       const group = devices.slice(offset, offset + 10);
       const results = await Promise.all(group.map(device => sendToDevice(env, accessToken, device.token, notification)));
-      results.forEach(result => { if (result.ok) sent++; else failed++; });
+      results.forEach(result => {
+        if (result.ok) sent++;
+        else {
+          failed++;
+          if (failureDetails.length < 3) failureDetails.push({
+            httpStatus: result.status,
+            message: safeText(result.error || "FCM отклонил сообщение без описания ошибки.", 500)
+          });
+        }
+      });
     }
     return json({
       ok: failed === 0,
       sent: sent,
       failed: failed,
       recipients: recipientIds.length,
-      devices: devices.length
-    }, 200, origin || allowedOrigin);
+      devices: devices.length,
+      error: failed ? "Firebase Cloud Messaging отклонил отправку на " + failed + " устройстве(ах)." : undefined,
+      failureDetails: failureDetails.length ? failureDetails : undefined
+    }, failed ? 502 : 200, origin || allowedOrigin);
   } catch (error) {
     return json({ error: error && error.message ? error.message : "Ошибка отправки уведомления." }, 400, origin || "https://ggwave.github.io");
   }
