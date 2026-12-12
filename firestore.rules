@@ -140,6 +140,24 @@ service cloud.firestore {
       );
 
       allow delete: if isChair() && userId != request.auth.uid && resource.data.role != 'chair';
+
+      // Private FCM tokens: only the authenticated owner of this profile can manage them.
+      match /pushTokens/{tokenId} {
+        allow get, list: if signedIn() && request.auth.uid == userId && activeMember();
+        allow create: if signedIn() && request.auth.uid == userId && activeMember()
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'userAgent', 'createdAt', 'updatedAt'])
+          && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform in ['ios', 'android', 'web']
+          && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+        allow update: if signedIn() && request.auth.uid == userId && activeMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['token', 'platform', 'userAgent', 'updatedAt'])
+          && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform in ['ios', 'android', 'web']
+          && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time;
+        allow delete: if signedIn() && request.auth.uid == userId && activeMember();
+      }
     }
 
     function validPublicTeamRecord(userId) {
