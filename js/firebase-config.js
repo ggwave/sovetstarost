@@ -12,4 +12,4 @@ window.SOVET_FIREBASE_CONFIG = {
 };
 // Public Web Push key from Firebase Console → Project settings → Cloud Messaging → Web Push certificates.
 // Keep the VAPID public key here; never put service-account private keys in frontend files.
-window.SOVET_FIREBASE_VAPID_KEY = "";
+window.SOVET_FIREBASE_VAPID_KEY = "BGhdarShkEXO2j7bWsOR3FOTWWWS0VJdw5EMoJ_gtEce7WnLWpCN8GCQNsxC5wVS8IZ2FlmxF6tvC6hBLCR1604";
