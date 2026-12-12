@@ -152,6 +152,65 @@
     }
   }
 
+  let freeAppReadyListening = false;
+  let freeAppPushBound = false;
+  let freeAppPushUid = '';
+
+  function handleFreeAppNotification(event) {
+    if (!event || event.type !== 'clicked') return;
+    const data = event.data || {};
+    let rawUrl = event.url || data.url || data.link || '';
+    if (!rawUrl && data.type && data.recordId) {
+      const target = new URL('notification.html', window.location.href);
+      target.searchParams.set('type', data.type);
+      target.searchParams.set('id', data.recordId);
+      rawUrl = target.href;
+    }
+    if (!rawUrl) return;
+    try {
+      const target = new URL(rawUrl, window.location.href);
+      if (target.origin !== window.location.origin) return;
+      if (target.pathname.endsWith('/notification.html') && target.href !== window.location.href) {
+        window.location.assign(target.href);
+      }
+    } catch (error) {
+      console.warn('Invalid Free HTML to APK notification link:', error);
+    }
+  }
+
+  function syncFreeAppPush() {
+    const bridge = window.FreeApp;
+    if (!bridge) {
+      if (!freeAppReadyListening) {
+        freeAppReadyListening = true;
+        window.addEventListener('freeappready', () => {
+          freeAppReadyListening = false;
+          syncFreeAppPush();
+        }, { once: true });
+      }
+      return;
+    }
+    const push = bridge.push;
+    if (!push) return;
+    if (!freeAppPushBound && typeof push.on === 'function') {
+      push.on(handleFreeAppNotification);
+      if (typeof bridge.on === 'function') {
+        bridge.on('deeplink', event => handleFreeAppNotification({ type: 'clicked', url: event && event.url }));
+      }
+      freeAppPushBound = true;
+    }
+    const nextUid = profile().uid || '';
+    if (nextUid === freeAppPushUid) return;
+    const previousUid = freeAppPushUid;
+    freeAppPushUid = nextUid;
+    Promise.resolve(previousUid && typeof push.logout === 'function' ? push.logout() : undefined)
+      .then(() => nextUid && typeof push.login === 'function' ? push.login(nextUid) : undefined)
+      .catch(error => {
+        freeAppPushUid = '';
+        console.warn('Free HTML to APK push account registration:', error);
+      });
+  }
+
   function isWorkspaceRoute() {
     return new URLSearchParams(window.location.search).get('workspace') === '1';
   }
@@ -166,6 +225,7 @@
   async function handleAuthState(user) {
     if (!user) {
       stopCRMListeners(); state.profile = null;
+      syncFreeAppPush();
       if (!state.pendingWorkspaceLogin) showPublicSite();
       return;
     }
@@ -190,6 +250,7 @@
       }
       state.profile = { uid: user.uid, ...profileData, email: profileData.email || user.email || '' };
       state.profile.sectorId = forcedSectorId(state.profile.role) || state.profile.sectorId || '';
+      syncFreeAppPush();
       const returnTo = new URLSearchParams(window.location.search).get('returnTo');
       if (returnTo) {
         const target = new URL(returnTo, window.location.href);
@@ -1364,7 +1425,7 @@ $('#workspace')?.addEventListener('click',event=>{const button=event.target.clos
   function hidePageLoader(){const loader=$('#pageLoader');if(loader){loader.classList.add('is-hidden');window.setTimeout(()=>loader.remove(),450);}}
 
   function boot(){
-    renderSectors();initMobileNavigation();initWorkspaceNavigation();initEvents();initFirebase();
+    renderSectors();initMobileNavigation();initWorkspaceNavigation();initEvents();syncFreeAppPush();initFirebase();
     openTrackingFromUrl();
   }
   document.addEventListener('DOMContentLoaded',boot);
