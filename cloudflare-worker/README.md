@@ -67,3 +67,6 @@ window.SOVET_PUSH_WORKER_URL = "https://sovetstarost-push.example.workers.dev";
 - Worker разрешает запросы только с origin `https://ggwave.github.io`, требует Firebase ID token и проверяет права пользователя и запись Firestore.
 - Список получателей вычисляется сервером. Клиент не может указать произвольные UID.
 - Worker использует read-only роль для Firestore; он не изменяет коллекции базы данных.
+
+
+**Важно при обновлении кода:** GitHub сам по себе не обновляет уже развёрнутый Worker. После изменений в `cloudflare-worker/src/index.js` снова открой Worker → Edit code, вставь полный актуальный файл из GitHub и нажми Deploy. Последняя версия дополнительно возвращает диагностический текст FCM при отклонении отправки.
