@@ -15,4 +15,4 @@ window.SOVET_FIREBASE_CONFIG = {
 window.SOVET_FIREBASE_VAPID_KEY = "BGhdarShkEXO2j7bWsOR3FOTWWWS0VJdw5EMoJ_gtEce7WnLWpCN8GCQNsxC5wVS8IZ2FlmxF6tvC6hBLCR1604";
 
 // Set this after deploying cloudflare-worker. Example: https://sovetstarost-push.<subdomain>.workers.dev
-window.SOVET_PUSH_WORKER_URL = "";
+window.SOVET_PUSH_WORKER_URL = "https://sovetstarost-push.grishalevin2012.workers.dev";
