@@ -22,6 +22,8 @@ messaging.onBackgroundMessage(payload => {
     body: data.body || 'В CRM появилось новое событие.',
     icon: './assets/emblem.png',
     badge: './assets/emblem.png',
+    tag: data.tag || 'sovet-push',
+    renotify: false,
     data: { url: data.url || './index.html?workspace=1' }
   };
   self.registration.showNotification(title, options);
