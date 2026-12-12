@@ -7,6 +7,8 @@
   <meta name="description" content="Новости и публикации о деятельности Совета обучающихся.">
   <title>Новости Совета — Совет обучающихся</title>
   <link rel="icon" type="image/png" href="assets/emblem.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/emblem.png">
   <link rel="stylesheet" href="css/styles.css?v=20261201-multipage">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -100,7 +102,7 @@
         <button data-workpage="archive"><span>▧</span>Архив</button>
       </nav>
       <p class="sidebar-label sidebar-label-bottom">АККАУНТ</p>
-      <nav class="workspace-nav"><button data-workpage="account"><span>○</span>Мой профиль</button><button data-workpage="settings"><span>⚙</span>Настройки аккаунта</button></nav>
+      <nav class="workspace-nav"><button data-workpage="account"><span>○</span>Мой профиль</button><button data-workpage="settings"><span>⚙</span>Настройки аккаунта</button><button data-workpage="push"><span>♢</span>Push-уведомления</button></nav>
       <button class="logout-button" id="logoutButton">Выйти из аккаунта <span>↗</span></button>
     </aside>
     <main class="workspace-main">
@@ -112,7 +114,7 @@
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite"><div class="page-loader-mark"><img src="assets/emblem.png" alt=""></div><div class="page-loader-spinner"></div><p>СОВЕТ ОБУЧАЮЩИХСЯ</p><small>Загружаем страницу</small></div>
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
   <script src="js/firebase-config.js"></script>
-  <script src="js/app.js?v=20261211-auth-routing-2"></script>
+  <script src="js/app.js?v=20261212-web-push-1"></script>
   <script src="js/site-motion.js?v=20261201-1"></script>
 </body>
 </html>
