@@ -1112,7 +1112,7 @@
       if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('Браузер не поддерживает веб-уведомления.');
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') throw new Error('Разрешение на уведомления не выдано. Проверьте настройки браузера.');
-      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './', updateViaCache: 'none' });
       await navigator.serviceWorker.ready;
       const messaging = await getPushMessaging();
       if (typeof messaging.onMessage === 'function' && !messaging.__sovetForegroundHandler) {
