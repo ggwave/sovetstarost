@@ -19,7 +19,7 @@ Worker отправляет настоящие удалённые Web Push че�
 3. Назначь ему две роли на проект:
    - **Firebase Cloud Messaging API Admin** (`roles/firebasecloudmessaging.admin`) — право отправлять FCM-сообщения.
    - **Cloud Datastore Viewer** (`roles/datastore.viewer`) — только чтение профилей и FCM-токенов из Firestore.
-4. Создай JSON-ключ этого service account и сохрани файл в надёжном месте. Не отправляй его в чат и не загружай в GitHub.
+4. На странице этого service account открой **Keys → Add key → Create new key → JSON**. Сохрани загруженный файл в надёжном месте. Не отправляй его в чат и не загружай в GitHub.
 5. Убедись, что включён Firebase Cloud Messaging API (HTTP v1) и доступен Firestore API.
 
 ## Развёртывание через Cloudflare Dashboard
