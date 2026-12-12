@@ -1166,8 +1166,7 @@
   }
 
   function initWorkspaceNavigation(){
-    $('#workspaceNav')?.addEventListener('click',event=>{const button=event.target.closest('[data-workpage]');if(button&&!button.hidden)renderWorkspacePage(button.dataset.workpage);const publicHome=event.target.closest('[data-show-public-home]');if(publicHome)showPublicSite();});
-    $('#workspaceContent')?.addEventListener('click',event=>{
+$('#workspace')?.addEventListener('click',event=>{const button=event.target.closest('.workspace-nav [data-workpage]');if(button&&!button.hidden)renderWorkspacePage(button.dataset.workpage);const publicHome=event.target.closest('[data-show-public-home]');if(publicHome)showPublicSite();});    $('#workspaceContent')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-go-page]');if(button)renderWorkspacePage(button.dataset.goPage);
       const taskTab=event.target.closest('[data-task-tab]');if(taskTab){state.taskTab=taskTab.dataset.taskTab;renderWorkspacePage('tasks');}
       const calendarShift=event.target.closest('[data-calendar-shift]');if(calendarShift){state.calendarMonth=shiftCalendarMonth(state.calendarMonth,Number(calendarShift.dataset.calendarShift)||0);renderWorkspacePage('calendar');}
