@@ -1119,6 +1119,9 @@
       await navigator.serviceWorker.ready;
       const messaging = await getPushMessaging();
       if (forceRefresh) {
+        // Register this project's subpath SW on the Messaging instance before deleteToken().
+        // Firebase otherwise falls back to /firebase-messaging-sw.js at the domain root.
+        await messaging.getToken({ vapidKey: window.SOVET_FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
         await messaging.deleteToken();
         if (previousToken) {
           const previousTokenId = await pushTokenDocumentId(previousToken);
@@ -1164,7 +1167,18 @@
     try {
       const key = 'sovetPushToken:' + profile().uid, token = localStorage.getItem(key);
       if (token) {
-        try { const messaging = await getPushMessaging(); await messaging.deleteToken(); } catch (error) { console.warn('FCM token deletion:', error); }
+        try {
+          const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './', updateViaCache: 'none' });
+          const messaging = await getPushMessaging();
+          if (Notification.permission === 'granted') {
+            // Prime Messaging with the subpath registration so deleteToken() does not register at domain root.
+            await messaging.getToken({ vapidKey: window.SOVET_FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
+            await messaging.deleteToken();
+          } else {
+            const subscription = await registration.pushManager.getSubscription();
+            if (subscription) await subscription.unsubscribe();
+          }
+        } catch (error) { console.warn('FCM token deletion:', error); }
         const tokenId = await pushTokenDocumentId(token);
         await state.db.collection('users').doc(profile().uid).collection('pushTokens').doc(tokenId).delete();
         localStorage.removeItem(key);
