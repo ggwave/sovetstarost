@@ -1,0 +1,43 @@
+name: Build Free HTML to APK ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/freehtmltoapk-zip.yml"
+      - "*.html"
+      - "css/**"
+      - "js/**"
+      - "assets/**"
+      - "manifest.webmanifest"
+      - "firebase-messaging-sw.js"
+      - "README-FREEHTMLTOAPK.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v4
+      - name: Assemble website ZIP
+        run: |
+          rm -rf package
+          mkdir -p package
+          cp -a ./*.html package/
+          cp -a css js assets manifest.webmanifest firebase-messaging-sw.js README-FREEHTMLTOAPK.txt package/
+          test -f package/index.html
+          (cd package && zip -rq ../sovetstarost-freehtmltoapk.zip .)
+          unzip -Z1 sovetstarost-freehtmltoapk.zip | grep -qx "index.html"
+          echo "ZIP size:"
+          du -h sovetstarost-freehtmltoapk.zip
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovetstarost-freehtmltoapk
+          path: sovetstarost-freehtmltoapk.zip
+          if-no-files-found: error
+          retention-days: 14
