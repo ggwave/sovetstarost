@@ -1119,7 +1119,10 @@
       if (!token) throw new Error('Firebase не выдал токен устройства. Проверьте настройки Web Push в Firebase Console.');
       const tokenId = await pushTokenDocumentId(token);
       const ref = state.db.collection('users').doc(state.profile.uid).collection('pushTokens').doc(tokenId);
-      await ref.set({ token, platform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web', userAgent: navigator.userAgent.slice(0, 300), updatedAt: timestamp(), createdAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      const existing = await ref.get();
+      const tokenData = { token, platform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web', userAgent: navigator.userAgent.slice(0, 300), updatedAt: timestamp() };
+      if (!existing.exists) tokenData.createdAt = timestamp();
+      await ref.set(tokenData, { merge: true });
       localStorage.setItem('sovetPushToken:' + state.profile.uid, token);
       if (message) message.textContent = 'Готово: это устройство зарегистрировано. Автоматическая отправка событий будет включена после подключения серверной части.';
       renderWorkspacePage('push');
