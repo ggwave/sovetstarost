@@ -936,13 +936,13 @@
 
   async function saveMeeting(event){
     event.preventDefault();if(!canManageMeetings())return;const form=event.currentTarget,data=Object.fromEntries(new FormData(form).entries()),button=form.querySelector('button[type="submit"]');if(!data.title||!data.date)return;button.disabled=true;
-    try{const ref=state.db.collection('meetings').doc(),feed=state.db.collection('activityFeed').doc(),body={title:String(data.title).trim().slice(0,140),date:data.date,time:data.time||'',location:String(data.location||'').trim().slice(0,120),agenda:String(data.agenda||'').trim().slice(0,4000),status:data.status||'planned',published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()};const batch=state.db.batch();batch.set(ref,body);batch.set(feed,{type:'meeting',title:body.title,recordId:ref.id,createdAt:timestamp()});await batch.commit();form.reset();$('#meetingMessage').textContent='Собрание создано. Участникам отправлено уведомление в CRM.';showToast('Собрание добавлено',body.title,'meeting');}
+    try{const ref=state.db.collection('meetings').doc(),feed=state.db.collection('activityFeed').doc(),body={title:String(data.title).trim().slice(0,140),date:data.date,time:data.time||'',location:String(data.location||'').trim().slice(0,120),agenda:String(data.agenda||'').trim().slice(0,4000),status:data.status||'planned',published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()};const batch=state.db.batch();batch.set(ref,body);batch.set(feed,{type:'meeting',title:body.title,recordId:ref.id,createdAt:timestamp()});await batch.commit();if(body.published)void sendRemotePush('meeting_created',ref.id);form.reset();$('#meetingMessage').textContent='Собрание создано. Участникам отправлено уведомление в CRM.';showToast('Собрание добавлено',body.title,'meeting');}
     catch(error){console.error(error);$('#meetingMessage').textContent='Не удалось создать собрание. Проверьте правила Firestore.';}finally{button.disabled=false;}
   }
   async function savePoll(event){
     event.preventDefault();if(!canManagePolls())return;const form=event.currentTarget,data=Object.fromEntries(new FormData(form).entries()),options=String(data.options||'').split(/\r?\n/).map(item=>item.trim()).filter(Boolean).slice(0,10);if(options.length<2){$('#pollMessage').textContent='Добавьте минимум два варианта ответа.';return;}if(options.some(item=>item.length>120)){ $('#pollMessage').textContent='Длина варианта не должна превышать 120 символов.';return;}
     const button=form.querySelector('button[type="submit"]');button.disabled=true;
-    try{const ref=state.db.collection('polls').doc(),feed=state.db.collection('activityFeed').doc(),body={title:String(data.title).trim().slice(0,180),description:String(data.description||'').trim().slice(0,1500),type:data.type==='multiple'?'multiple':'single',options:options.map((label,index)=>({id:`o${index+1}`,label})),status:'open',endsAt:data.endsAt?firebase.firestore.Timestamp.fromDate(new Date(data.endsAt)):null,published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()};const batch=state.db.batch();batch.set(ref,body);batch.set(feed,{type:'poll',title:body.title,recordId:ref.id,createdAt:timestamp()});await batch.commit();form.reset();$('#pollMessage').textContent='Голосование создано. Участникам отправлено уведомление.';showToast('Голосование создано',body.title,'poll');}
+    try{const ref=state.db.collection('polls').doc(),feed=state.db.collection('activityFeed').doc(),body={title:String(data.title).trim().slice(0,180),description:String(data.description||'').trim().slice(0,1500),type:data.type==='multiple'?'multiple':'single',options:options.map((label,index)=>({id:`o${index+1}`,label})),status:'open',endsAt:data.endsAt?firebase.firestore.Timestamp.fromDate(new Date(data.endsAt)):null,published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()};const batch=state.db.batch();batch.set(ref,body);batch.set(feed,{type:'poll',title:body.title,recordId:ref.id,createdAt:timestamp()});await batch.commit();if(body.published)void sendRemotePush('poll_created',ref.id);form.reset();$('#pollMessage').textContent='Голосование создано. Участникам отправлено уведомление.';showToast('Голосование создано',body.title,'poll');}
     catch(error){console.error(error);$('#pollMessage').textContent='Не удалось создать голосование. Проверьте правила Firestore.';}finally{button.disabled=false;}
   }
   async function castVote(event){
@@ -962,7 +962,7 @@
   async function saveTask(event){
     event.preventDefault();if(!canManageTasks())return;const form=event.currentTarget,data=Object.fromEntries(new FormData(form).entries()),sectorId=isSectorLead()?currentSectorId():data.sectorId,assigneeUid=data.assigneeUid||'',assignee=state.users.find(user=>user.uid===assigneeUid);
     if(isSectorLead()&&sectorId!==currentSectorId())return;
-    try{await state.db.collection('tasks').add({title:String(data.title).trim().slice(0,140),description:String(data.description||'').trim().slice(0,3000),sectorId,assigneeUid,assigneeName:assignee?.name||(assigneeUid===profile().uid?profile().name:''),dueDate:data.dueDate||'',priority:data.priority||'normal',status:'new',createdBy:profile().uid,createdAt:timestamp()});form.reset();$('#taskMessage').textContent='Задача создана.';}
+    try{const ref=state.db.collection('tasks').doc();const task={title:String(data.title).trim().slice(0,140),description:String(data.description||'').trim().slice(0,3000),sectorId,assigneeUid,assigneeName:assignee?.name||(assigneeUid===profile().uid?profile().name:''),dueDate:data.dueDate||'',priority:data.priority||'normal',status:'new',createdBy:profile().uid,createdAt:timestamp()};await ref.set(task);if(assigneeUid)void sendRemotePush('task_assigned',ref.id);form.reset();$('#taskMessage').textContent='Задача создана.';}
     catch(error){console.error(error);$('#taskMessage').textContent='Не удалось создать задачу. Проверьте правила Firestore.';}
   }
   async function changeTaskStatus(id,status){if(!TASK_STATUSES[status])return;try{await state.db.collection('tasks').doc(id).update({status,updatedAt:timestamp()});}catch(error){console.error(error);showToast('Не удалось изменить задачу','Проверьте права доступа.');}}
@@ -973,7 +973,7 @@
   }
   async function saveAnnouncement(event){
     event.preventDefault();if(!canManageAnnouncements())return;const form=event.currentTarget,data=Object.fromEntries(new FormData(form).entries()),sectorId=profile().sectorId==='information'&&!isAdministrativeRole()?currentSectorId():(data.sectorId||'information');
-    try{await state.db.collection('announcements').add({title:String(data.title).trim().slice(0,140),content:String(data.content).trim().slice(0,5000),sectorId,published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()});form.reset();$('#announcementMessage').textContent='Объявление сохранено.';}
+    try{const ref=state.db.collection('announcements').doc();const announcement={title:String(data.title).trim().slice(0,140),content:String(data.content).trim().slice(0,5000),sectorId,published:!!form.querySelector('[name="published"]')?.checked,createdBy:profile().uid,createdAt:timestamp()};await ref.set(announcement);if(announcement.published)void sendRemotePush('announcement_published',ref.id);form.reset();$('#announcementMessage').textContent='Объявление сохранено.';}
     catch(error){console.error(error);$('#announcementMessage').textContent='Не удалось сохранить объявление. Проверьте правила Firestore.';}
   }
   async function saveDocument(event){
@@ -1068,23 +1068,23 @@
 
   function renderPushNotifications() {
     const configured = !!window.SOVET_FIREBASE_VAPID_KEY;
+    const workerConfigured = !!window.SOVET_PUSH_WORKER_URL;
     const token = localStorage.getItem('sovetPushToken:' + profile().uid);
     const permission = 'Notification' in window ? Notification.permission : 'unsupported';
     const status = permission === 'granted' && token ? 'Это устройство подключено к push-уведомлениям.' : permission === 'denied' ? 'Уведомления заблокированы в настройках браузера.' : 'На этом устройстве push-уведомления пока не включены.';
     return `${workspaceWelcome('CRM / НАСТРОЙКИ', 'Уведомления на устройстве', 'Подключите push-уведомления, чтобы получать важные сообщения Совета, даже когда сайт закрыт. Поддерживаются Android и iPhone.') }
       <section class="workspace-panel push-panel">
-        <div class="push-status-card"><span class="push-status-icon">♢</span><div><b>${token ? 'Устройство подключено' : 'Устройство не подключено'}</b><p id="pushStatusMessage">${escapeHtml(status)}</p><small>${configured ? 'Ключ Firebase Web Push указан.' : 'Для активации нужен публичный VAPID-ключ из Firebase Console.'}</small></div></div>
+        <div class="push-status-card"><span class="push-status-icon">♢</span><div><b>${token ? 'Устройство подключено' : 'Устройство не подключено'}</b><p id="pushStatusMessage">${escapeHtml(status)}</p><small>${configured ? 'Публичный VAPID-ключ Firebase указан.' : 'Не указан публичный VAPID-ключ Firebase.'} ${workerConfigured ? 'Сервер удалённой отправки подключён.' : 'Сервер удалённой отправки ещё не подключён.'}</small></div></div>
         <div class="push-actions">
           <button type="button" class="crm-primary" data-push-enable>${token ? 'Обновить подключение' : 'Включить уведомления'}</button>
-          <button type="button" class="crm-secondary" data-push-test>Проверить уведомление на этом устройстве</button>
+          <button type="button" class="crm-secondary" data-push-test>${workerConfigured ? 'Проверить удалённую доставку' : 'Проверить уведомление на этом устройстве'}</button>
           <button type="button" class="crm-danger" data-push-disable>Отключить на этом устройстве</button>
         </div>
         <p class="crm-form-message" id="pushSetupMessage" role="status" aria-live="polite"></p>
       </section>
       <section class="workspace-panel"><p class="eyebrow">КАК ЭТО РАБОТАЕТ</p><h3>Один сайт — разные устройства</h3><div class="push-platform-grid"><article><b>Android</b><p>Chrome или другой поддерживаемый браузер. Сайт может присылать уведомления после выдачи разрешения.</p></article><article><b>iPhone</b><p>Добавьте сайт на экран «Домой», откройте его с иконки и разрешите уведомления. Требуется iOS 16.4 или новее.</p></article><article><b>Компьютер</b><p>Поддерживаемый браузер и разрешение на уведомления.</p></article></div></section>
-      <section class="workspace-panel"><p class="eyebrow">ВАЖНО</p><h3>Подключение — это первый этап</h3><p class="push-explainer">Сейчас эта настройка регистрирует устройство в Firebase Cloud Messaging и сохраняет его токен в защищённом профиле участника. Чтобы CRM автоматически рассылала уведомления о новых собраниях, голосованиях и поручениях, отдельно нужен сервер отправки. Он не должен хранить секретные ключи в браузере.</p></section>`;
+      <section class="workspace-panel"><p class="eyebrow">АВТОМАТИЧЕСКИЕ УВЕДОМЛЕНИЯ</p><h3>События CRM</h3><p class="push-explainer">После подключения Cloudflare Worker CRM будет отправлять удалённые Push через Firebase Cloud Messaging: опубликованные собрания и голосования — участникам Совета, опубликованные объявления — соответствующей аудитории, новые поручения — назначенному исполнителю. Локальная проверка браузера и удалённая доставка — разные тесты.</p></section>`;
   }
-
   function loadExternalScript(src, id) {
     return new Promise((resolve, reject) => {
       if (document.getElementById(id)) { resolve(); return; }
@@ -1115,6 +1115,19 @@
       const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
       await navigator.serviceWorker.ready;
       const messaging = await getPushMessaging();
+      if (typeof messaging.onMessage === 'function' && !messaging.__sovetForegroundHandler) {
+        messaging.onMessage(payload => {
+          const data = payload.data || {};
+          navigator.serviceWorker.ready.then(reg => reg.showNotification(data.title || 'Совет обучающихся', {
+            body: data.body || 'В CRM появилось новое событие.',
+            icon: './assets/emblem.png',
+            badge: './assets/emblem.png',
+            tag: data.tag || 'sovet-push',
+            data: { url: data.url || './index.html?workspace=1' }
+          })).catch(error => console.warn('Foreground Push:', error));
+        });
+        messaging.__sovetForegroundHandler = true;
+      }
       const token = await messaging.getToken({ vapidKey: window.SOVET_FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
       if (!token) throw new Error('Firebase не выдал токен устройства. Проверьте настройки Web Push в Firebase Console.');
       const tokenId = await pushTokenDocumentId(token);
@@ -1126,7 +1139,7 @@
       localStorage.setItem('sovetPushToken:' + state.profile.uid, token);
       renderWorkspacePage('push');
       const status = $('#pushSetupMessage');
-      if (status) status.textContent = 'Готово: это устройство зарегистрировано. Автоматическая отправка событий будет включена после подключения серверной части.';
+      if (status) status.textContent = window.SOVET_PUSH_WORKER_URL ? 'Готово: устройство зарегистрировано и сервер удалённой отправки подключён.' : 'Устройство зарегистрировано. Для настоящей удалённой доставки осталось развернуть Cloudflare Worker и указать его URL в js/firebase-config.js.';
     } catch (error) {
       console.error('Push registration:', error);
       if (message) message.textContent = error.message || 'Не удалось включить уведомления.';
@@ -1152,19 +1165,54 @@
     }
   }
 
+  async function sendRemotePush(kind, recordId) {
+    const endpoint = String(window.SOVET_PUSH_WORKER_URL || '').replace(/\/+$/, '');
+    const user = state.auth && state.auth.currentUser;
+    if (!endpoint || !user || !recordId) return;
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch(endpoint + '/notify', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: kind, recordId: recordId })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) console.warn('Remote Push was not sent:', result.error || result);
+      else console.info('Remote Push sent:', result);
+      return result;
+    } catch (error) {
+      console.warn('Remote Push request failed:', error);
+      return null;
+    }
+  }
+
   async function testPushNotification() {
     const message = $('#pushSetupMessage');
     try {
       if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Браузер не поддерживает уведомления.');
       if (Notification.permission !== 'granted') throw new Error('Сначала включите уведомления и разрешите их в браузере.');
-      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      const endpoint = String(window.SOVET_PUSH_WORKER_URL || '').replace(/\/+$/, '');
+      if (endpoint) {
+        const user = state.auth && state.auth.currentUser;
+        if (!user) throw new Error('Сначала войдите в CRM.');
+        const idToken = await user.getIdToken();
+        const response = await fetch(endpoint + '/test', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Сервер не смог отправить тестовое уведомление.');
+        if (message) message.textContent = result.sent > 0 ? 'Удалённый тест отправлен через Firebase Cloud Messaging. Отправлено на устройств: ' + result.sent + '.' : 'Worker работает, но для этого аккаунта не найдено зарегистрированных устройств.';
+        return;
+      }
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './', updateViaCache: 'none' });
       await registration.showNotification('Совет обучающихся', { body: 'Проверка отображения уведомлений на этом устройстве прошла успешно.', icon: './assets/emblem.png', badge: './assets/emblem.png', data: { url: './index.html?workspace=1' } });
-      if (message) message.textContent = 'Тестовое уведомление показано локально. Это проверка отображения, а не удалённая push-рассылка.';
+      if (message) message.textContent = 'Показано локальное тестовое уведомление. Для удалённой доставки укажите URL Cloudflare Worker в js/firebase-config.js.';
     } catch (error) {
-      if (message) message.textContent = error.message || 'Не удалось показать тестовое уведомление.';
+      if (message) message.textContent = error.message || 'Не удалось проверить уведомления.';
     }
   }
-
   function initWorkspaceNavigation(){
 $('#workspace')?.addEventListener('click',event=>{const button=event.target.closest('.workspace-nav [data-workpage]');if(button&&!button.hidden)renderWorkspacePage(button.dataset.workpage);const publicHome=event.target.closest('[data-show-public-home]');if(publicHome)showPublicSite();});    $('#workspaceContent')?.addEventListener('click',event=>{
       const button=event.target.closest('[data-go-page]');if(button)renderWorkspacePage(button.dataset.goPage);
