@@ -190,6 +190,15 @@
       }
       state.profile = { uid: user.uid, ...profileData, email: profileData.email || user.email || '' };
       state.profile.sectorId = forcedSectorId(state.profile.role) || state.profile.sectorId || '';
+      const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+      if (returnTo) {
+        const target = new URL(returnTo, window.location.href);
+        const siteBase = new URL('.', window.location.href).pathname;
+        if (target.origin === window.location.origin && target.pathname === siteBase + 'notification.html') {
+          window.location.replace(target.href);
+          return;
+        }
+      }
       if (isWorkspaceRoute()) {
         showWorkspace();
       } else {
