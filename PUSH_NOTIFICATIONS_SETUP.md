@@ -74,3 +74,6 @@ window.SOVET_PUSH_WORKER_URL = "https://sovetstarost-push.<твой-субдом
 - Worker сам выбирает аудиторию и читает токены Firestore.
 - Service account имеет отдельные роли для отправки FCM и read-only доступа к Firestore.
 - Firestore Rules менять для этого Worker не требуется: сервер использует отдельную IAM-авторизацию.
+
+
+**Важно:** когда код `cloudflare-worker/src/index.js` обновлён в GitHub, уже созданный Worker автоматически не меняется. Открой Cloudflare → Worker → Edit code, вставь актуальную полную версию файла из GitHub и нажми Deploy. После этого повтори удалённый тест. В актуальной версии при сбое будет показана конкретная ошибка FCM (HTTP-код и сообщение), а не только общий текст.
