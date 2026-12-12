@@ -343,7 +343,7 @@ async function handleRequest(request, env) {
       failed: failed,
       recipients: recipientIds.length,
       devices: devices.length,
-      error: failed ? "Firebase Cloud Messaging отклонил отправку на " + failed + " устройстве(ах)." : undefined,
+      error: failed ? "Firebase Cloud Messaging отклонил отправку на " + failed + " устройстве(ах)." + (failureDetails[0] ? " HTTP " + failureDetails[0].httpStatus + ": " + failureDetails[0].message : "") : undefined,
       failureDetails: failureDetails.length ? failureDetails : undefined
     }, failed ? 502 : 200, origin || allowedOrigin);
   } catch (error) {
