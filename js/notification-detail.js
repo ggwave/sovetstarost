@@ -1,13 +1,18 @@
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),p=new URLSearchParams(location.search),type=p.get('type')||'',id=p.get('id')||'';
-const cfg={task:{collection:'tasks',title:'У вас новое поручение!',intro:'Вам назначено новое поручение в Совете обучающихся.',kind:'НОВОЕ ПОРУЧЕНИЕ'},meeting:{collection:'meetings',title:'Новое собрание Совета',intro:'Вам отправлена информация о собрании Совета.',kind:'СОБРАНИЕ'},poll:{collection:'polls',title:'Новое голосование',intro:'В Совете опубликовано новое голосование.',kind:'ГОЛОСОВАНИЕ'},announcement:{collection:'announcements',title:'Новое объявление Совета',intro:'Для вас опубликовано новое объявление.',kind:'ОБЪЯВЛЕНИЕ'}};
+const cfg={test:{title:'Проверка уведомлений',intro:'Это тестовое уведомление приложения Совета обучающихся.',kind:'ПРОВЕРКА PUSH'},task:{collection:'tasks',title:'У вас новое поручение!',intro:'Вам назначено новое поручение в Совете обучающихся.',kind:'НОВОЕ ПОРУЧЕНИЕ'},meeting:{collection:'meetings',title:'Новое собрание Совета',intro:'Вам отправлена информация о собрании Совета.',kind:'СОБРАНИЕ'},poll:{collection:'polls',title:'Новое голосование',intro:'В Совете опубликовано новое голосование.',kind:'ГОЛОСОВАНИЕ'},announcement:{collection:'announcements',title:'Новое объявление Совета',intro:'Для вас опубликовано новое объявление.',kind:'ОБЪЯВЛЕНИЕ'}};
 const sectors={administrative:'Административный',information:'Информационный',culture:'Культурно-массовый',social:'Социальный',study:'Учебно-проектный',sport:'Спортивный'},wide=['chair','deputy_chair','secretary','administrative','admin'];
 const safe=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const field=(k,v)=>'<div><dt>'+safe(k)+'</dt><dd>'+safe(v||'Не указано')+'</dd></div>';
 const fmt=v=>{if(!v)return'Не указано';const d=v&&typeof v.toDate==='function'?v.toDate():new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString('ru-RU');};
 const show=(h,t)=>{$('#content').className='message';$('#content').innerHTML='<strong>'+safe(h)+'</strong>'+safe(t);};
 const returnUrl=location.pathname+location.search+location.hash,login='./index.html?workspace=1&returnTo='+encodeURIComponent(returnUrl),crm='<div class="actions"><a class="button" href="./index.html?workspace=1">Открыть CRM</a><a class="button secondary" href="./index.html">На главную</a></div>';
+if(type==='test'&&cfg.test){
+ $('#pageTitle').textContent=cfg.test.title;$('#pageIntro').textContent=cfg.test.intro;$('#eyebrow').textContent=cfg.test.kind;
+ $('#content').className='';$('#content').innerHTML='<article class="card"><div class="card-head"><span class="kind">ПРОВЕРКА PUSH</span><span class="status">Доставлено</span></div><div class="description"><h2>Уведомление работает</h2><p>Нажатие на уведомление открыло отдельную страницу приложения. Ссылки на поручения, собрания, голосования и объявления также будут открывать собственные подробности.</p></div></article><div class="actions"><a class="button" href="./index.html?workspace=1">Открыть CRM</a><a class="button secondary" href="./index.html">На главную</a></div>';
+ document.title='Проверка уведомлений — Совет обучающихся';return;
+}
 if(!cfg[type]||!/^[A-Za-z0-9_-]{1,150}$/.test(id)){$('#pageTitle').textContent='Уведомление не найдено';$('#pageIntro').textContent='Ссылка выглядит некорректно или устарела.';show('Не удалось открыть сообщение','Проверьте ссылку из уведомления или откройте нужный раздел CRM.');return;}
 $('#pageTitle').textContent=cfg[type].title;$('#pageIntro').textContent=cfg[type].intro;$('#eyebrow').textContent=cfg[type].kind;
 if(!window.firebase||!window.SOVET_FIREBASE_CONFIG){show('Не удалось подключиться к Firebase','Проверьте интернет и перезагрузите страницу.');return;}
