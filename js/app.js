@@ -269,7 +269,7 @@
     overview: 'Обзор CRM', leadership: 'Панель руководителя', calendar: 'Календарь Совета', structure: 'Структура Совета', initiatives: 'Инициативы и обращения', sector: 'Мой сектор', people: 'Участники',
     sectors: 'Управление секторами', live: 'Live-табло', meetings: 'Собрания', voting: 'Голосования', projects: 'Проекты',
     tasks: 'Задачи и решения', announcements: 'Объявления', documents: 'Документы', reports: 'Отчёты секторов',
-    analytics: 'Аналитика', archive: 'Архив', account: 'Мой профиль', settings: 'Настройки аккаунта'
+    analytics: 'Аналитика', archive: 'Архив', account: 'Мой профиль', settings: 'Настройки аккаунта', push: 'Уведомления'
   };
 
   function renderOverview() {
@@ -700,6 +700,7 @@
     else if (page==='archive') content.innerHTML=renderArchive();
     else if (page==='account') content.innerHTML=renderAccount();
     else if (page==='settings') content.innerHTML=renderSettings();
+    else if (page==='push') content.innerHTML=renderPushNotifications();
   }
 
   function addListener(unsubscribe) { state.listeners.push(unsubscribe); }
@@ -1064,6 +1065,101 @@
   }
   async function updatePublished(collection,id,published){try{await state.db.collection(collection).doc(id).update({published,updatedAt:timestamp()});}catch(error){console.error(error);showToast('Не удалось изменить публикацию','Проверьте права доступа.');}}
 
+
+  function renderPushNotifications() {
+    const configured = !!window.SOVET_FIREBASE_VAPID_KEY;
+    const token = localStorage.getItem('sovetPushToken:' + profile().uid);
+    const permission = 'Notification' in window ? Notification.permission : 'unsupported';
+    const status = permission === 'granted' && token ? 'Это устройство подключено к push-уведомлениям.' : permission === 'denied' ? 'Уведомления заблокированы в настройках браузера.' : 'На этом устройстве push-уведомления пока не включены.';
+    return `${workspaceWelcome('CRM / НАСТРОЙКИ', 'Уведомления на устройстве', 'Подключите push-уведомления, чтобы получать важные сообщения Совета, даже когда сайт закрыт. Поддерживаются Android и iPhone.') }
+      <section class="workspace-panel push-panel">
+        <div class="push-status-card"><span class="push-status-icon">♢</span><div><b>${token ? 'Устройство подключено' : 'Устройство не подключено'}</b><p id="pushStatusMessage">${escapeHtml(status)}</p><small>${configured ? 'Ключ Firebase Web Push указан.' : 'Для активации нужен публичный VAPID-ключ из Firebase Console.'}</small></div></div>
+        <div class="push-actions">
+          <button type="button" class="crm-primary" data-push-enable>${token ? 'Обновить подключение' : 'Включить уведомления'}</button>
+          <button type="button" class="crm-secondary" data-push-test>Проверить уведомление на этом устройстве</button>
+          <button type="button" class="crm-danger" data-push-disable>Отключить на этом устройстве</button>
+        </div>
+        <p class="crm-form-message" id="pushSetupMessage" role="status" aria-live="polite"></p>
+      </section>
+      <section class="workspace-panel"><p class="eyebrow">КАК ЭТО РАБОТАЕТ</p><h3>Один сайт — разные устройства</h3><div class="push-platform-grid"><article><b>Android</b><p>Chrome или другой поддерживаемый браузер. Сайт может присылать уведомления после выдачи разрешения.</p></article><article><b>iPhone</b><p>Добавьте сайт на экран «Домой», откройте его с иконки и разрешите уведомления. Требуется iOS 16.4 или новее.</p></article><article><b>Компьютер</b><p>Поддерживаемый браузер и разрешение на уведомления.</p></article></div></section>
+      <section class="workspace-panel"><p class="eyebrow">ВАЖНО</p><h3>Подключение — это первый этап</h3><p class="push-explainer">Сейчас эта настройка регистрирует устройство в Firebase Cloud Messaging и сохраняет его токен в защищённом профиле участника. Чтобы CRM автоматически рассылала уведомления о новых собраниях, голосованиях и поручениях, отдельно нужен сервер отправки. Он не должен хранить секретные ключи в браузере.</p></section>`;
+  }
+
+  function loadExternalScript(src, id) {
+    return new Promise((resolve, reject) => {
+      if (document.getElementById(id)) { resolve(); return; }
+      const script = document.createElement('script'); script.id = id; script.src = src; script.onload = resolve; script.onerror = () => reject(new Error('Не удалось загрузить Firebase Messaging SDK.'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function getPushMessaging() {
+    if (!firebase.messaging) await loadExternalScript('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js', 'firebase-messaging-sdk');
+    if (!firebase.messaging || !(await firebase.messaging.isSupported())) throw new Error('Этот браузер не поддерживает Firebase Web Push.');
+    return firebase.messaging();
+  }
+
+  async function pushTokenDocumentId(token) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function enablePushNotifications() {
+    const message = $('#pushSetupMessage'); if (message) message.textContent = '';
+    try {
+      if (!state.auth?.currentUser || !state.profile) throw new Error('Сначала войдите в CRM.');
+      if (!window.SOVET_FIREBASE_VAPID_KEY) throw new Error('Сначала добавьте VAPID-ключ в js/firebase-config.js. Инструкция будет в файле PUSH_NOTIFICATIONS_SETUP.md.');
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('Браузер не поддерживает веб-уведомления.');
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Разрешение на уведомления не выдано. Проверьте настройки браузера.');
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+      const messaging = await getPushMessaging();
+      const token = await messaging.getToken({ vapidKey: window.SOVET_FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration });
+      if (!token) throw new Error('Firebase не выдал токен устройства. Проверьте настройки Web Push в Firebase Console.');
+      const tokenId = await pushTokenDocumentId(token);
+      const ref = state.db.collection('users').doc(state.profile.uid).collection('pushTokens').doc(tokenId);
+      await ref.set({ token, platform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web', userAgent: navigator.userAgent.slice(0, 300), updatedAt: timestamp(), createdAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      localStorage.setItem('sovetPushToken:' + state.profile.uid, token);
+      if (message) message.textContent = 'Готово: это устройство зарегистрировано. Автоматическая отправка событий будет включена после подключения серверной части.';
+      renderWorkspacePage('push');
+    } catch (error) {
+      console.error('Push registration:', error);
+      if (message) message.textContent = error.message || 'Не удалось включить уведомления.';
+    }
+  }
+
+  async function disablePushNotifications() {
+    const message = $('#pushSetupMessage'); if (message) message.textContent = '';
+    try {
+      const key = 'sovetPushToken:' + profile().uid, token = localStorage.getItem(key);
+      if (token) {
+        try { const messaging = await getPushMessaging(); await messaging.deleteToken(); } catch (error) { console.warn('FCM token deletion:', error); }
+        const tokenId = await pushTokenDocumentId(token);
+        await state.db.collection('users').doc(profile().uid).collection('pushTokens').doc(tokenId).delete();
+        localStorage.removeItem(key);
+      }
+      if (message) message.textContent = 'Push-уведомления отключены на этом устройстве.';
+      renderWorkspacePage('push');
+    } catch (error) {
+      console.error('Push disable:', error);
+      if (message) message.textContent = error.message || 'Не удалось отключить уведомления.';
+    }
+  }
+
+  async function testPushNotification() {
+    const message = $('#pushSetupMessage');
+    try {
+      if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Браузер не поддерживает уведомления.');
+      if (Notification.permission !== 'granted') throw new Error('Сначала включите уведомления и разрешите их в браузере.');
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      await registration.showNotification('Совет обучающихся', { body: 'Проверка отображения уведомлений на этом устройстве прошла успешно.', icon: './assets/emblem.png', badge: './assets/emblem.png', data: { url: './index.html?workspace=1' } });
+      if (message) message.textContent = 'Тестовое уведомление показано локально. Это проверка отображения, а не удалённая push-рассылка.';
+    } catch (error) {
+      if (message) message.textContent = error.message || 'Не удалось показать тестовое уведомление.';
+    }
+  }
+
   function initWorkspaceNavigation(){
     $('#workspaceNav')?.addEventListener('click',event=>{const button=event.target.closest('[data-workpage]');if(button&&!button.hidden)renderWorkspacePage(button.dataset.workpage);const publicHome=event.target.closest('[data-show-public-home]');if(publicHome)showPublicSite();});
     $('#workspaceContent')?.addEventListener('click',event=>{
@@ -1126,6 +1222,9 @@
       if(event.target.closest('[data-open-workspace]'))showWorkspace();
       if(event.target.closest('[data-open-initiative]'))showInitiativeForm();
       if(event.target.closest('[data-live-open]'))openLiveBoard();
+      if(event.target.closest('[data-push-enable]'))enablePushNotifications();
+      if(event.target.closest('[data-push-disable]'))disablePushNotifications();
+      if(event.target.closest('[data-push-test]'))testPushNotification();
       if(event.target.closest('[data-live-quick-toggle]')){const form=$('#liveControlForm');if(form){const toggle=form.querySelector('[name=enabled]');if(toggle){toggle.checked=!toggle.checked;scheduleLiveSettingsSave(true);}}}
       const slideStep=event.target.closest('[data-live-slide-step]');
       if(slideStep){const current=Number(state.liveControl?.currentSlide)||0;updateLiveSlideIndex(current+Number(slideStep.dataset.liveSlideStep||0));}
