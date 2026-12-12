@@ -161,6 +161,25 @@ async function sendToDevice(env, accessToken, deviceToken, notification) {
   return { ok: response.ok, error: data.error && data.error.message ? data.error.message : "", status: response.status };
 }
 
+async function sendToTopic(env, accessToken, userId, notification) {
+  const message = {
+    message: {
+      topic: "user_" + userId,
+      notification: { title: notification.title, body: notification.body },
+      data: { title: notification.title, body: notification.body, url: notification.url, tag: notification.tag },
+      android: { priority: "HIGH" },
+      webpush: { headers: { Urgency: "high" }, fcm_options: { link: notification.url } }
+    }
+  };
+  const response = await fetch("https://fcm.googleapis.com/v1/projects/" + env.FIREBASE_PROJECT_ID + "/messages:send", {
+    method: "POST",
+    headers: { authorization: "Bearer " + accessToken, "content-type": "application/json; charset=utf-8" },
+    body: JSON.stringify(message)
+  });
+  const data = await response.json();
+  return { ok: response.ok, error: data.error && data.error.message ? data.error.message : "", status: response.status };
+}
+
 async function collectTokens(env, accessToken, userIds) {
   const result = [];
   for (let offset = 0; offset < userIds.length; offset += 12) {
@@ -303,9 +322,9 @@ async function handleRequest(request, env) {
     let recipientIds;
     if (url.pathname.endsWith("/test")) {
       notification = {
-        title: "Проверка удалённого Push",
-        body: "Это сообщение доставлено через Firebase Cloud Messaging.",
-        url: String(env.SITE_BASE_URL || "https://ggwave.github.io/sovetstarost").replace(/\/+$/, "") + "/notification.html?type=" + encodeURIComponent(kind) + "&id=" + encodeURIComponent(recordId),
+        title: "Проверка Push-уведомлений",
+        body: "Нажмите, чтобы открыть отдельную страницу проверки уведомлений.",
+        url: String(env.SITE_BASE_URL || "https://ggwave.github.io/sovetstarost").replace(/\/+$/, "") + "/notification.html?type=test&id=push",
         tag: "sovet-push-test-" + actorUid
       };
       recipientIds = [actorUid];
@@ -317,33 +336,57 @@ async function handleRequest(request, env) {
       notification = result.notification;
     }
 
-    const devices = await collectTokens(env, accessToken, recipientIds);
-    if (!devices.length) return json({ ok: true, sent: 0, recipients: recipientIds.length, message: "Нет зарегистрированных устройств у получателей." }, 200, origin || allowedOrigin);
-
-    let sent = 0;
+    const uniqueRecipients = [...new Set(recipientIds || [])].filter(Boolean);
+    if (uniqueRecipients.length > 500) throw new Error("Защита от массовой рассылки: более 500 получателей.");
+    const devices = await collectTokens(env, accessToken, uniqueRecipients);
+    let webSent = 0;
+    let nativeSent = 0;
     let failed = 0;
     const failureDetails = [];
+
     for (let offset = 0; offset < devices.length; offset += 10) {
       const group = devices.slice(offset, offset + 10);
       const results = await Promise.all(group.map(device => sendToDevice(env, accessToken, device.token, notification)));
       results.forEach(result => {
-        if (result.ok) sent++;
+        if (result.ok) webSent++;
         else {
           failed++;
           if (failureDetails.length < 3) failureDetails.push({
+            channel: "web",
             httpStatus: result.status,
-            message: safeText(result.error || "FCM отклонил сообщение без описания ошибки.", 500)
+            message: safeText(result.error || "FCM отклонил web push без описания ошибки.", 500)
           });
         }
       });
     }
+
+    // Free HTML to APK subscribes its native installs to the FCM topic user_<Firebase UID>.
+    for (let offset = 0; offset < uniqueRecipients.length; offset += 10) {
+      const group = uniqueRecipients.slice(offset, offset + 10);
+      const results = await Promise.all(group.map(uid => sendToTopic(env, accessToken, uid, notification)));
+      results.forEach(result => {
+        if (result.ok) nativeSent++;
+        else {
+          failed++;
+          if (failureDetails.length < 3) failureDetails.push({
+            channel: "android",
+            httpStatus: result.status,
+            message: safeText(result.error || "FCM отклонил нативный push без описания ошибки.", 500)
+          });
+        }
+      });
+    }
+
     return json({
       ok: failed === 0,
-      sent: sent,
+      sent: webSent + nativeSent,
+      webSent: webSent,
+      nativeSent: nativeSent,
       failed: failed,
-      recipients: recipientIds.length,
+      recipients: uniqueRecipients.length,
       devices: devices.length,
-      error: failed ? "Firebase Cloud Messaging отклонил отправку на " + failed + " устройстве(ах)." + (failureDetails[0] ? " HTTP " + failureDetails[0].httpStatus + ": " + failureDetails[0].message : "") : undefined,
+      message: "Web Push и нативные Android Push отправлены всем зарегистрированным получателям.",
+      error: failed ? "Firebase Cloud Messaging отклонил " + failed + " отправок." + (failureDetails[0] ? " HTTP " + failureDetails[0].httpStatus + ": " + failureDetails[0].message : "") : undefined,
       failureDetails: failureDetails.length ? failureDetails : undefined
     }, failed ? 502 : 200, origin || allowedOrigin);
   } catch (error) {
