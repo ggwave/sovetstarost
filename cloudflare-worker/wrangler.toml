@@ -1,0 +1,12 @@
+name = "sovetstarost-push"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+
+[vars]
+FIREBASE_PROJECT_ID = "sovet-701c5"
+FIREBASE_API_KEY = "AIzaSyAKRxizCyVr634sdmB7mxRZudJpxD_EBsw"
+SITE_ORIGIN = "https://ggwave.github.io"
+SITE_BASE_URL = "https://ggwave.github.io/sovetstarost"
+
+[secrets]
+required = ["FIREBASE_SERVICE_ACCOUNT_JSON"]
