@@ -1124,8 +1124,9 @@
       if (!existing.exists) tokenData.createdAt = timestamp();
       await ref.set(tokenData, { merge: true });
       localStorage.setItem('sovetPushToken:' + state.profile.uid, token);
-      if (message) message.textContent = 'Готово: это устройство зарегистрировано. Автоматическая отправка событий будет включена после подключения серверной части.';
       renderWorkspacePage('push');
+      const status = $('#pushSetupMessage');
+      if (status) status.textContent = 'Готово: это устройство зарегистрировано. Автоматическая отправка событий будет включена после подключения серверной части.';
     } catch (error) {
       console.error('Push registration:', error);
       if (message) message.textContent = error.message || 'Не удалось включить уведомления.';
@@ -1142,8 +1143,9 @@
         await state.db.collection('users').doc(profile().uid).collection('pushTokens').doc(tokenId).delete();
         localStorage.removeItem(key);
       }
-      if (message) message.textContent = 'Push-уведомления отключены на этом устройстве.';
       renderWorkspacePage('push');
+      const status = $('#pushSetupMessage');
+      if (status) status.textContent = 'Push-уведомления отключены на этом устройстве.';
     } catch (error) {
       console.error('Push disable:', error);
       if (message) message.textContent = error.message || 'Не удалось отключить уведомления.';
