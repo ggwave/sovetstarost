@@ -648,3 +648,19 @@ body.is-leaving{opacity:0;transform:translateY(7px)}
   .motion-reveal{opacity:1;transform:none}
   body{opacity:1!important;transform:none!important}
 }
+
+
+/* Web push settings */
+.push-panel{display:grid;gap:17px}
+.push-status-card{display:flex;align-items:flex-start;gap:15px;padding:18px;background:#f6f0e8;border:1px solid #e6d9ca}
+.push-status-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;background:#e8ddcf;color:#68482f;font-size:23px}
+.push-status-card b{display:block;color:#523b29;font-size:11px}
+.push-status-card p{margin:6px 0;color:#786957;font-size:9px;line-height:1.7}
+.push-status-card small{color:#a08d7a;font-size:8px;line-height:1.6}
+.push-actions{display:flex;gap:9px;flex-wrap:wrap}
+.push-actions button{min-height:40px}
+.push-platform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.push-platform-grid article{padding:14px;background:#faf6f0;border:1px solid #eee4d9}
+.push-platform-grid b{color:#68482f;font:600 19px var(--serif)}
+.push-platform-grid p,.push-explainer{margin:7px 0 0;color:#817260;font-size:9px;line-height:1.8}
+@media(max-width:780px){.push-platform-grid{grid-template-columns:1fr}.push-actions{display:grid}.push-actions button{width:100%}}
