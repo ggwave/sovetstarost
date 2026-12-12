@@ -17,8 +17,8 @@
 
 Публичный VAPID-ключ уже записан в `js/firebase-config.js`.
 
-1. Открой Firebase Console → проект `sovet-701c5` → Project settings → Service accounts.
-2. Создай отдельный service account для отправки уведомлений в Google Cloud IAM, например `sovet-push-sender`.
+1. Открой https://console.cloud.google.com/ → выбери проект `sovet-701c5` → **IAM & Admin → Service Accounts**.
+2. Создай отдельный service account, например `sovet-push-sender`.
 3. Назначь ему роли на проект:
    - **Firebase Cloud Messaging API Admin** (`roles/firebasecloudmessaging.admin`) — отправка FCM-сообщений.
    - **Cloud Datastore Viewer** (`roles/datastore.viewer`) — только чтение профилей и FCM-токенов из Firestore.
