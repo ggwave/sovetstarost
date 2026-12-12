@@ -1118,10 +1118,12 @@
       const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './', updateViaCache: 'none' });
       await navigator.serviceWorker.ready;
       const messaging = await getPushMessaging();
-      let previousTokenId = '';
       if (forceRefresh) {
         await messaging.deleteToken();
-        if (previousToken) previousTokenId = await pushTokenDocumentId(previousToken);
+        if (previousToken) {
+          const previousTokenId = await pushTokenDocumentId(previousToken);
+          await state.db.collection('users').doc(state.profile.uid).collection('pushTokens').doc(previousTokenId).delete();
+        }
         localStorage.removeItem(storageKey);
       }
       if (typeof messaging.onMessage === 'function' && !messaging.__sovetForegroundHandler) {
@@ -1144,12 +1146,7 @@
       const existing = await ref.get();
       const tokenData = { token, platform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web', userAgent: navigator.userAgent.slice(0, 300), updatedAt: timestamp() };
       if (!existing.exists) tokenData.createdAt = timestamp();
-      const batch = state.db.batch();
-      batch.set(ref, tokenData, { merge: true });
-      if (previousTokenId && previousTokenId !== tokenId) {
-        batch.delete(state.db.collection('users').doc(state.profile.uid).collection('pushTokens').doc(previousTokenId));
-      }
-      await batch.commit();
+      await ref.set(tokenData, { merge: true });
       localStorage.setItem(storageKey, token);
       renderWorkspacePage('push');
       const status = $('#pushSetupMessage');
