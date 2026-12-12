@@ -161,12 +161,23 @@ async function sendToDevice(env, accessToken, deviceToken, notification) {
   return { ok: response.ok, error: data.error && data.error.message ? data.error.message : "", status: response.status };
 }
 
+function nativeAppPageUrl(env, fullUrl) {
+  try {
+    const target = new URL(fullUrl);
+    const base = new URL(String(env.SITE_BASE_URL || "https://ggwave.github.io/sovetstarost").replace(/\/+$/, "") + "/");
+    if (target.origin === base.origin && target.pathname.startsWith(base.pathname)) {
+      return target.pathname.slice(base.pathname.length) + target.search + target.hash;
+    }
+  } catch (_) {}
+  return fullUrl;
+}
+
 async function sendToTopic(env, accessToken, userId, notification) {
   const message = {
     message: {
       topic: "user_" + userId,
       notification: { title: notification.title, body: notification.body },
-      data: { title: notification.title, body: notification.body, url: notification.url, tag: notification.tag },
+      data: { title: notification.title, body: notification.body, url: nativeAppPageUrl(env, notification.url), tag: notification.tag },
       android: { priority: "HIGH" },
       webpush: { headers: { Urgency: "high" }, fcm_options: { link: notification.url } }
     }
