@@ -1076,7 +1076,7 @@
       <section class="workspace-panel push-panel">
         <div class="push-status-card"><span class="push-status-icon">♢</span><div><b>${token ? 'Устройство подключено' : 'Устройство не подключено'}</b><p id="pushStatusMessage">${escapeHtml(status)}</p><small>${configured ? 'Публичный VAPID-ключ Firebase указан.' : 'Не указан публичный VAPID-ключ Firebase.'} ${workerConfigured ? 'Сервер удалённой отправки подключён.' : 'Сервер удалённой отправки ещё не подключён.'}</small></div></div>
         <div class="push-actions">
-          <button type="button" class="crm-primary" data-push-enable>${token ? 'Обновить подключение' : 'Включить уведомления'}</button>
+          <button type="button" class="crm-primary" ${token ? 'data-push-refresh' : 'data-push-enable'}>${token ? 'Пересоздать подключение' : 'Включить уведомления'}</button>
           <button type="button" class="crm-secondary" data-push-test>${workerConfigured ? 'Проверить удалённую доставку' : 'Проверить уведомление на этом устройстве'}</button>
           <button type="button" class="crm-danger" data-push-disable>Отключить на этом устройстве</button>
         </div>
@@ -1104,7 +1104,10 @@
     return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
   }
 
-  async function enablePushNotifications() {
+  async function enablePushNotifications(options = {}) {
+    const forceRefresh = options.forceRefresh === true;
+    const storageKey = 'sovetPushToken:' + profile().uid;
+    const previousToken = localStorage.getItem(storageKey);
     const message = $('#pushSetupMessage'); if (message) message.textContent = '';
     try {
       if (!state.auth?.currentUser || !state.profile) throw new Error('Сначала войдите в CRM.');
@@ -1115,6 +1118,12 @@
       const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './', updateViaCache: 'none' });
       await navigator.serviceWorker.ready;
       const messaging = await getPushMessaging();
+      let previousTokenId = '';
+      if (forceRefresh) {
+        await messaging.deleteToken();
+        if (previousToken) previousTokenId = await pushTokenDocumentId(previousToken);
+        localStorage.removeItem(storageKey);
+      }
       if (typeof messaging.onMessage === 'function' && !messaging.__sovetForegroundHandler) {
         messaging.onMessage(payload => {
           const data = payload.data || {};
@@ -1135,11 +1144,18 @@
       const existing = await ref.get();
       const tokenData = { token, platform: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : /Android/i.test(navigator.userAgent) ? 'android' : 'web', userAgent: navigator.userAgent.slice(0, 300), updatedAt: timestamp() };
       if (!existing.exists) tokenData.createdAt = timestamp();
-      await ref.set(tokenData, { merge: true });
-      localStorage.setItem('sovetPushToken:' + state.profile.uid, token);
+      const batch = state.db.batch();
+      batch.set(ref, tokenData, { merge: true });
+      if (previousTokenId && previousTokenId !== tokenId) {
+        batch.delete(state.db.collection('users').doc(state.profile.uid).collection('pushTokens').doc(previousTokenId));
+      }
+      await batch.commit();
+      localStorage.setItem(storageKey, token);
       renderWorkspacePage('push');
       const status = $('#pushSetupMessage');
-      if (status) status.textContent = window.SOVET_PUSH_WORKER_URL ? 'Готово: устройство зарегистрировано и сервер удалённой отправки подключён.' : 'Устройство зарегистрировано. Для настоящей удалённой доставки осталось развернуть Cloudflare Worker и указать его URL в js/firebase-config.js.';
+      if (status) status.textContent = forceRefresh
+        ? (window.SOVET_PUSH_WORKER_URL ? 'Готово: старая подписка удалена, новый токен сохранён. Сервер удалённой отправки подключён.' : 'Старая подписка удалена, новый токен сохранён.')
+        : (window.SOVET_PUSH_WORKER_URL ? 'Готово: устройство зарегистрировано и сервер удалённой отправки подключён.' : 'Устройство зарегистрировано. Для настоящей удалённой доставки осталось развернуть Cloudflare Worker и указать его URL в js/firebase-config.js.');
     } catch (error) {
       console.error('Push registration:', error);
       if (message) message.textContent = error.message || 'Не удалось включить уведомления.';
@@ -1275,6 +1291,7 @@ $('#workspace')?.addEventListener('click',event=>{const button=event.target.clos
       if(event.target.closest('[data-open-initiative]'))showInitiativeForm();
       if(event.target.closest('[data-live-open]'))openLiveBoard();
       if(event.target.closest('[data-push-enable]'))enablePushNotifications();
+      if(event.target.closest('[data-push-refresh]'))enablePushNotifications({ forceRefresh: true });
       if(event.target.closest('[data-push-disable]'))disablePushNotifications();
       if(event.target.closest('[data-push-test]'))testPushNotification();
       if(event.target.closest('[data-live-quick-toggle]')){const form=$('#liveControlForm');if(form){const toggle=form.querySelector('[name=enabled]');if(toggle){toggle.checked=!toggle.checked;scheduleLiveSettingsSave(true);}}}
