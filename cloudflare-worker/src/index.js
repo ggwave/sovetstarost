@@ -225,7 +225,7 @@ async function buildNotification(env, accessToken, kind, recordId, actorUid, act
     if (actorProfile.role === "sector_lead" && field(document, "sectorId") !== actorProfile.sectorId) throw new Error("Руководитель может назначать поручения только своему сектору.");
     const assigneeUid = field(document, "assigneeUid");
     if (!assigneeUid) return { skipped: "У поручения нет конкретного исполнителя." };
-    title = "Новое поручение";
+    title = "У вас новое поручение!";
     body = safeText(field(document, "title"), 160);
     const dueDate = field(document, "dueDate");
     if (dueDate) body += " · срок " + safeText(dueDate, 30);
@@ -305,7 +305,7 @@ async function handleRequest(request, env) {
       notification = {
         title: "Проверка удалённого Push",
         body: "Это сообщение доставлено через Firebase Cloud Messaging.",
-        url: env.SITE_BASE_URL + "/index.html?workspace=1",
+        url: String(env.SITE_BASE_URL || "https://ggwave.github.io/sovetstarost").replace(/\/+$/, "") + "/notification.html?type=" + encodeURIComponent(kind) + "&id=" + encodeURIComponent(recordId),
         tag: "sovet-push-test-" + actorUid
       };
       recipientIds = [actorUid];
